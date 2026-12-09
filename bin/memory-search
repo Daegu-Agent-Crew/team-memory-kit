@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+eval "$("$SCRIPT_DIR/memory-paths")"
+
+limit=8
+project=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --limit) limit=${2:-}; shift 2 ;;
+    --project) project=${2:-}; shift 2 ;;
+    -h|--help)
+      printf 'Usage: memory-search [--project PROJECT] [--limit 1..30] QUERY\n'
+      exit 0 ;;
+    --*) printf 'memory-search: unknown option: %s\n' "$1" >&2; exit 2 ;;
+    *) break ;;
+  esac
+done
+
+[ "$#" -eq 1 ] && [ -n "$1" ] || { printf 'memory-search: provide one quoted query\n' >&2; exit 2; }
+[[ "$limit" =~ ^[0-9]+$ ]] && [ "$limit" -ge 1 ] && [ "$limit" -le 30 ] || {
+  printf 'memory-search: --limit must be 1..30\n' >&2; exit 2;
+}
+if [ -n "$project" ] && [[ ! "$project" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  printf 'memory-search: invalid project\n' >&2; exit 2
+fi
+
+query=$1
+count=0
+search_dir() {
+  local dir=$1 depth=${2:-99} file match line snippet file_count
+  [ -d "$dir" ] || return 0
+  while IFS= read -r -d '' file; do
+    file_count=0
+    while IFS= read -r match; do
+      line=${match%%:*}
+      snippet=${match#*:}
+      printf '%s:%s:%s\n' "${file#"$MEMORY_REPO_ROOT"/}" "$line" "${snippet:0:200}"
+      count=$((count + 1))
+      file_count=$((file_count + 1))
+      [ "$count" -lt "$limit" ] || return 0
+      [ "$file_count" -lt 2 ] || break
+    done < <(grep -niF -- "$query" "$file" || true)
+  done < <(find "$dir" -maxdepth "$depth" -type f -name '*.md' -print0)
+}
+
+if [ -n "$project" ]; then
+  search_dir "$MEMORY_CONTEXT_ROOT/records/projects/$project"
+else
+  search_dir "$MEMORY_CONTEXT_ROOT/records/projects"
+fi
+if [ "$count" -lt "$limit" ]; then search_dir "$MEMORY_CONTEXT_ROOT/records" 1; fi
+if [ "$count" -lt "$limit" ]; then search_dir "$MEMORY_CONTEXT_ROOT/wiki/domains"; fi
+if [ "$count" -lt "$limit" ]; then search_dir "$MEMORY_CONTEXT_ROOT/wiki/projects"; fi
+[ "$count" -gt 0 ] || printf 'No matches. Try a shorter keyword.\n'

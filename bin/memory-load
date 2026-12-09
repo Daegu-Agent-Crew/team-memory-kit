@@ -37,11 +37,28 @@ USAGE
   esac
 done
 
+for value in "$domain" "$member"; do
+  if [ -n "$value" ] && [[ ! "$value" =~ ^[A-Za-z0-9._-]+$ ]]; then
+    printf 'memory-load: domain/member must be a simple slug\n' >&2
+    exit 2
+  fi
+done
+
 eval "$("$SCRIPT_DIR/memory-paths")"
 eval "$("$SCRIPT_DIR/memory-project" --shell)"
 
 printf 'Team memory project: %s\n' "$MEMORY_PROJECT"
 printf 'Repo slug: %s (%s %s)\n' "$MEMORY_REPO_SLUG" "$MEMORY_PROJECT_SOURCE" "$MEMORY_PROJECT_MATCH"
+core_file="$MEMORY_CONTEXT_ROOT/policies/agent-core.md"
+if [ -f "$core_file" ]; then
+  if [ "$(wc -c < "$core_file")" -le 4096 ]; then
+    printf '\n--- Core Principles ---\n'
+    cat "$core_file"
+    printf '\n'
+  else
+    printf 'Core principles omitted (>4 KiB): context/policies/agent-core.md\n'
+  fi
+fi
 printf 'Registry:\n'
 printf '  %s\n' "context/registry/projects/$MEMORY_PROJECT.yml"
 printf '  %s\n' "context/registry/repositories"
@@ -65,7 +82,7 @@ if [ -d "$domain_dir" ] && find "$domain_dir" -type f -name '*.md' | grep -q .; 
       printf '  none matching domain %s\n' "$domain"
     fi
   else
-    find "$domain_dir" -type f -name '*.md' | sort | sed "s|^$MEMORY_REPO_ROOT/|  |"
+    printf '  %s available; use --domain or memory-search to select one\n' "$(find "$domain_dir" -type f -name '*.md' | wc -l | tr -d ' ')"
   fi
 fi
 
@@ -79,7 +96,7 @@ if [ -d "$episode_dir" ] && find "$episode_dir" -type f -name '*.md' | grep -q .
       printf '  none matching member %s\n' "$member"
     fi
   else
-    find "$episode_dir" -type f -name '*.md' | sort | sed "s|^$MEMORY_REPO_ROOT/|  |"
+    printf '  %s available; use --member to select one\n' "$(find "$episode_dir" -type f -name '*.md' | wc -l | tr -d ' ')"
   fi
 fi
 
@@ -93,11 +110,19 @@ fi
 
 if [ "$jit" -eq 1 ]; then
   if [ -n "$domain" ] && [ -f "$domain_dir/$domain.md" ]; then
-    printf '\n--- JIT Domain Playbook (%s) ---\n' "$domain"
-    cat "$domain_dir/$domain.md"
+    if [ "$(wc -c < "$domain_dir/$domain.md")" -le 16384 ]; then
+      printf '\n--- JIT Domain Playbook (%s) ---\n' "$domain"
+      cat "$domain_dir/$domain.md"
+    else
+      printf 'JIT domain omitted (>16 KiB): context/wiki/domains/%s.md\n' "$domain"
+    fi
   fi
   if [ -n "$member" ] && [ -f "$episode_dir/$member.md" ]; then
-    printf '\n--- JIT Episodic Memory (%s) ---\n' "$member"
-    cat "$episode_dir/$member.md"
+    if [ "$(wc -c < "$episode_dir/$member.md")" -le 8192 ]; then
+      printf '\n--- JIT Episodic Memory (%s) ---\n' "$member"
+      cat "$episode_dir/$member.md"
+    else
+      printf 'JIT episode omitted (>8 KiB): context/episodes/projects/%s/%s.md\n' "$MEMORY_PROJECT" "$member"
+    fi
   fi
 fi
