@@ -1,6 +1,6 @@
 ---
 name: tm-load
-description: Load project memory for the current repository.
+description: Load project memory, domain playbooks, and episodic preferences just-in-time for the current repository.
 ---
 
 # tm-load
@@ -13,9 +13,16 @@ Run:
 bin/memory-load
 ```
 
-Then read the listed project registry, current wiki, and recent source records.
-If project resolution fails, ask which project applies instead of silently using
-`misc`.
+For Just-in-Time (JIT) injection of a specific domain playbook and member
+episodic memory:
+
+```bash
+bin/memory-load --domain <domain-slug> --member <github> --jit
+```
+
+Then read the listed project registry, current wiki, domain playbook, episodic
+file, and recent source records. If project resolution fails, ask which project
+applies instead of silently using `misc`.
 
 For a fuller preflight view, run:
 
@@ -35,6 +42,8 @@ Read in this order:
 - `context/registry/projects/<project>.yml`
 - repository and messenger registry entries for the project
 - `context/wiki/projects/<project>/current-context.md`
+- `context/wiki/domains/<domain>.md` (only for the active domain)
+- `context/episodes/projects/<project>/<member>.md` (if present)
 - recent or keyword-matched records under `context/records/projects/<project>/`
 
 Files under `team-memory-context/<project>/` are live symlinks to the original
