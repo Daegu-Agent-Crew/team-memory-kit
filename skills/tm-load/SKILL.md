@@ -17,12 +17,16 @@ For Just-in-Time (JIT) injection of a specific domain playbook and member
 episodic memory:
 
 ```bash
+bin/memory-search "task keyword"
 bin/memory-load --domain <domain-slug> --member <github> --jit
 ```
 
 Then read the listed project registry, current wiki, domain playbook, episodic
 file, and recent source records. If project resolution fails, ask which project
 applies instead of silently using `misc`.
+`memory-load` inlines the short core policy when present and limits oversized
+domain or episode files; inspect a large file selectively rather than loading
+it wholesale. On Termux, use `bin/memory-run load` or `bin/memory-run search`.
 
 For a fuller preflight view, run:
 

@@ -100,6 +100,8 @@ Requirements: Bash, Git, ripgrep (`rg`), and `jq`.
 - `memory-project-register`: maps the current repo to an existing or new project.
 - `memory-link-context`: creates a local `team-memory-context/<project>/` symlink mirror.
 - `memory-load`: prints registry, wiki, and recent record pointers for agents.
+- `memory-search`: returns bounded file/line matches for task-specific case lookup.
+- `memory-run`: portable launcher; on Termux use `bin/memory-run load` or `bin/memory-run search "keyword"`.
 - `memory-ingest`: creates append-only source records.
 - `memory-wiki`: regenerates cited project wiki context from records.
 - `memory-dashboard`: generates explicitly public dashboard JSON.

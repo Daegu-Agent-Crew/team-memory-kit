@@ -18,6 +18,8 @@ synthesized domain playbooks in `context/wiki/domains/`, project summaries in
 ## Just-in-Time Routing Workflow
 
 1. Load scoped context before work: `bin/memory-load [--domain <domain>] [--member <github>] [--jit]`.
+   The optional `context/policies/agent-core.md` is the short always-loaded layer.
+   Use `bin/memory-search [--project <project>] "keyword"` to find cases without loading the archive.
 2. Record work or failure traces: `bin/memory-ingest --source-type <type> [--domain <domain>] [--rule <rule>]`.
 3. Compile rules & domain playbooks: `bin/memory-wiki`.
 4. Run code sensors before sync/share: `bin/memory-verify`.
