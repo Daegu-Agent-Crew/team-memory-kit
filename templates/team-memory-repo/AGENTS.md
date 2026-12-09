@@ -1,21 +1,24 @@
-# Team Memory Agent Notes
+# Team Memory Agent Notes (Constitution & Routing Index)
 
-This repo stores shared team memory for future agent sessions. Treat
-`context/records/` as source material and `context/wiki/` as synthesized,
-reloadable summaries.
+Keep this root file slim. Store durable source records in `context/records/`,
+synthesized domain playbooks in `context/wiki/domains/`, project summaries in
+`context/wiki/projects/`, and user/session episodic preferences in
+`context/episodes/projects/`.
 
-## Rules
+## Constitutional Sensors (Enforced in Code)
 
-- Load context with `bin/memory-load` before related work.
-- Write durable source material with `bin/memory-ingest`.
-- Regenerate wiki with `bin/memory-wiki`.
-- Run `bin/memory-verify` before sync or share.
-- Use `bin/memory-status` to inspect current project, verification, Git status, and recent context.
-- Use `bin/memory-link-context --project <project>` when a local context mirror helps browsing.
-- Sync scoped changes with `bin/memory-sync --project <project> --member <github>` or exact files with `--paths`.
-- Use `bin/memory-share-plan` for approved Slack, Discord, email, or chat drafts.
-- Never write to external messengers before explicit human approval.
-- Do not store secrets. Redact tokens, passwords, `.env` values, private keys,
-  customer data, private contact details, and unrelated private context.
-- If project resolution fails, ask which project applies. Do not silently use
-  `misc`.
+- Secret/PII scan, allowlist checks, citation checks, and `misc` project block
+  are enforced by `bin/memory-verify` and `bin/memory-secret-scan`.
+- Never write to external messengers (`bin/memory-share-plan`) before explicit
+  human approval.
+- Do not store secrets, tokens, passwords, `.env` values, private keys, or
+  customer PII.
+- If project resolution fails, ask which project applies; never default to `misc`.
+
+## Just-in-Time Routing Workflow
+
+1. Load scoped context before work: `bin/memory-load [--domain <domain>] [--member <github>] [--jit]`.
+2. Record work or failure traces: `bin/memory-ingest --source-type <type> [--domain <domain>] [--rule <rule>]`.
+3. Compile rules & domain playbooks: `bin/memory-wiki`.
+4. Run code sensors before sync/share: `bin/memory-verify`.
+5. Inspect or sync: `bin/memory-status`, `bin/memory-sync --project <project> --member <github>`.

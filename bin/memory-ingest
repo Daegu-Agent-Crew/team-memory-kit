@@ -6,7 +6,7 @@ eval "$("$SCRIPT_DIR/memory-paths")"
 
 usage() {
   cat <<'USAGE'
-Usage: memory-ingest --title TITLE --source-type TYPE [--project PROJECT] [--member GITHUB] [--source-ref REF] FILE
+Usage: memory-ingest --title TITLE --source-type TYPE [--project PROJECT] [--member GITHUB] [--source-ref REF] [--domain DOMAIN] [--rule RULE] FILE
 
 Creates an append-only source record under context/records/projects/<project>/.
 USAGE
@@ -46,6 +46,8 @@ member=${TEAM_MEMORY_MEMBER:-}
 source_type=""
 source_ref=""
 title=""
+domain=""
+rule=""
 input=""
 
 while [ "$#" -gt 0 ]; do
@@ -74,6 +76,16 @@ while [ "$#" -gt 0 ]; do
       [ -n "$title" ] || die "--title needs a value"
       shift 2
       ;;
+    --domain)
+      domain=${2:-}
+      [ -n "$domain" ] || die "--domain needs a value"
+      shift 2
+      ;;
+    --rule)
+      rule=${2:-}
+      [ -n "$rule" ] || die "--rule needs a value"
+      shift 2
+      ;;
     -h|--help)
       usage
       exit 0
@@ -95,8 +107,8 @@ done
 [ -n "$source_type" ] || die "missing --source-type"
 
 case "$source_type" in
-  codex-session|claude-session|messenger-manual|meeting-note|research-note|markdown|decision|repo-note) ;;
-  *) die "invalid source type '$source_type'. Use codex-session, claude-session, messenger-manual, meeting-note, research-note, markdown, decision, or repo-note." ;;
+  codex-session|claude-session|messenger-manual|meeting-note|research-note|markdown|decision|repo-note|failure-trace) ;;
+  *) die "invalid source type '$source_type'. Use codex-session, claude-session, messenger-manual, meeting-note, research-note, markdown, decision, repo-note, or failure-trace." ;;
 esac
 
 if [ -z "$project" ]; then
@@ -132,6 +144,12 @@ fi
   printf 'member: %s\n' "$member"
   printf 'source_type: %s\n' "$source_type"
   printf 'source_ref: %s\n' "$(yaml_quote "$source_ref")"
+  if [ -n "$domain" ]; then
+    printf 'domain: %s\n' "$(slugify "$domain")"
+  fi
+  if [ -n "$rule" ]; then
+    printf 'rule: %s\n' "$(yaml_quote "$rule")"
+  fi
   printf 'status: raw-record\n'
   printf '%s\n\n' '---'
   cat "$input"

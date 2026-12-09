@@ -2,6 +2,41 @@
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+domain=""
+member=""
+jit=0
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --domain)
+      domain=${2:-}
+      shift 2
+      ;;
+    --member)
+      member=${2:-}
+      shift 2
+      ;;
+    --jit)
+      jit=1
+      shift
+      ;;
+    -h|--help)
+      cat <<'USAGE'
+Usage: memory-load [--domain DOMAIN] [--member GITHUB] [--jit]
+
+Lists project context, domain playbooks, and episodic memory files.
+With --jit, prints matching domain playbook and episodic context inline.
+USAGE
+      exit 0
+      ;;
+    *)
+      printf 'memory-load: unknown argument: %s\n' "$1" >&2
+      exit 1
+      ;;
+  esac
+done
+
 eval "$("$SCRIPT_DIR/memory-paths")"
 eval "$("$SCRIPT_DIR/memory-project" --shell)"
 
@@ -20,10 +55,49 @@ else
   printf '  none yet. Run bin/memory-wiki after ingesting records.\n'
 fi
 
+domain_dir="$MEMORY_CONTEXT_ROOT/wiki/domains"
+if [ -d "$domain_dir" ] && find "$domain_dir" -type f -name '*.md' | grep -q .; then
+  printf 'Domain wikis:\n'
+  if [ -n "$domain" ]; then
+    if [ -f "$domain_dir/$domain.md" ]; then
+      printf '  %s\n' "context/wiki/domains/$domain.md"
+    else
+      printf '  none matching domain %s\n' "$domain"
+    fi
+  else
+    find "$domain_dir" -type f -name '*.md' | sort | sed "s|^$MEMORY_REPO_ROOT/|  |"
+  fi
+fi
+
+episode_dir="$MEMORY_CONTEXT_ROOT/episodes/projects/$MEMORY_PROJECT"
+if [ -d "$episode_dir" ] && find "$episode_dir" -type f -name '*.md' | grep -q .; then
+  printf 'Episodic memory:\n'
+  if [ -n "$member" ]; then
+    if [ -f "$episode_dir/$member.md" ]; then
+      printf '  %s\n' "context/episodes/projects/$MEMORY_PROJECT/$member.md"
+    else
+      printf '  none matching member %s\n' "$member"
+    fi
+  else
+    find "$episode_dir" -type f -name '*.md' | sort | sed "s|^$MEMORY_REPO_ROOT/|  |"
+  fi
+fi
+
 record_dir="$MEMORY_CONTEXT_ROOT/records/projects/$MEMORY_PROJECT"
 printf 'Recent records:\n'
 if [ -d "$record_dir" ] && find "$record_dir" -type f -name '*.md' | grep -q .; then
   find "$record_dir" -type f -name '*.md' | sort | tail -10 | sed "s|^$MEMORY_REPO_ROOT/|  |"
 else
   printf '  none yet. Run bin/memory-ingest to create one.\n'
+fi
+
+if [ "$jit" -eq 1 ]; then
+  if [ -n "$domain" ] && [ -f "$domain_dir/$domain.md" ]; then
+    printf '\n--- JIT Domain Playbook (%s) ---\n' "$domain"
+    cat "$domain_dir/$domain.md"
+  fi
+  if [ -n "$member" ] && [ -f "$episode_dir/$member.md" ]; then
+    printf '\n--- JIT Episodic Memory (%s) ---\n' "$member"
+    cat "$episode_dir/$member.md"
+  fi
 fi
